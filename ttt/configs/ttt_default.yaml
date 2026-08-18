@@ -13,7 +13,9 @@ ttt:
     scope: norm               # norm | lora | action_head | backbone_last_n | full
     backbone_last_n: 0
 
-  lr: 1.0e-5
+  # 실측(job 739002, LDA-robocasa, scope=norm): lr=1e-6 은 갱신량이 float 정밀도
+  # 아래로 내려가 사실상 무동작(301개 중 1개만 변함). 1e-4 이상에서 시작할 것.
+  lr: 1.0e-4
   optimizer: sgd              # adamw 는 상태가 커서 에피소드마다 되돌리는 비용이 크다
   momentum: 0.0
   grad_clip: 1.0

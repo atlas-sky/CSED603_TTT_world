@@ -39,7 +39,7 @@ class DummyAdapter(WamAdapter):
         self.target = torch.zeros(1, 2)
         self._calls = 0
 
-    def predict_action(self, example):
+    def predict_action(self, example, window=None):
         with torch.no_grad():
             return self.model(_X).numpy()[0]
 

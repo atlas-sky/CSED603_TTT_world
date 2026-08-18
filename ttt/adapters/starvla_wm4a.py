@@ -56,8 +56,8 @@ class StarVLAWm4aAdapter(WamAdapter):
         self._objective = None  # lazy
 
     # -------------------------------------------------------------- 추론
-    def predict_action(self, example: dict) -> np.ndarray:
-        out = self.model.predict_action([example])
+    def predict_action(self, example: dict, window: RolloutWindow | None = None) -> np.ndarray:
+        out = self.model.predict_action([example])  # WM4A 는 obs_horizon=1 이라 window 불필요
         return out["normalized_actions"][0]
 
     # ---------------------------------------------------------------- TTT

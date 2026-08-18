@@ -64,8 +64,14 @@ class WamAdapter(ABC):
 
     # ------------------------------------------------------------------ 추론
     @abstractmethod
-    def predict_action(self, example: dict) -> np.ndarray:
-        """정규화 해제된 액션 청크를 반환. (T, action_dim)"""
+    def predict_action(self, example: dict, window: "RolloutWindow | None" = None) -> np.ndarray:
+        """정규화 해제된 액션 청크를 반환. (T, action_dim)
+
+        window 는 현재 관측을 포함한 최근 구간이다. obs_horizon > 1 인 모델
+        (예: LDA-robocasa 는 obs_horizon=2)은 예측에도 히스토리 프레임이
+        필요하므로 example 하나만으로는 부족하다 — 그래서 window 를 함께 넘긴다.
+        히스토리가 필요 없는 모델은 무시하면 된다.
+        """
 
     # ---------------------------------------------------------------- TTT
     @abstractmethod

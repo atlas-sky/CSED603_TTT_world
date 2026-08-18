@@ -94,7 +94,7 @@ class TTTEngine:
         if self._should_adapt():
             self._adapt()
 
-        action = self.adapter.predict_action(example)
+        action = self.adapter.predict_action(example, self.buffer.window())
         self.buffer.push_action(action)
         return action
 

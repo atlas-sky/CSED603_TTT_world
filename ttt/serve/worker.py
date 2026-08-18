@@ -48,7 +48,7 @@ def main() -> None:
             if method == P.PING:
                 result = "pong"
             elif method == P.PREDICT:
-                result = adapter.predict_action(kwargs["example"])
+                result = adapter.predict_action(kwargs["example"], kwargs.get("window"))
             elif method == P.ADAPT:
                 # 엔진의 내부 적응 스텝만 원격에서 수행하고 loss 값만 돌려준다.
                 result = _adapt_once(engine, kwargs["window"], kwargs.get("inner_steps", 1))

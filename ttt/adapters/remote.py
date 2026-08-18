@@ -34,8 +34,8 @@ class RemoteAdapter(WamAdapter):
             raise RuntimeError(f"[remote:{self.name}] {reply['error']}")
         return reply.get("result")
 
-    def predict_action(self, example: dict) -> np.ndarray:
-        return self._call(P.PREDICT, example=example)
+    def predict_action(self, example: dict, window: RolloutWindow | None = None) -> np.ndarray:
+        return self._call(P.PREDICT, example=example, window=window)
 
     def remote_adapt(self, window: RolloutWindow, inner_steps: int = 1) -> float | None:
         return self._call(P.ADAPT, window=window, inner_steps=inner_steps)
