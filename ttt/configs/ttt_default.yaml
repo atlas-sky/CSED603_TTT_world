@@ -1,0 +1,29 @@
+# TTT 기본 설정. 실험별로 이 파일을 복사해서 experiments/ 아래에 둔다.
+adapter:
+  name: starvla_wm4a          # starvla_wm4a | lda | cosmos_policy
+  checkpoint: /path/to/checkpoint.pt
+  device: cuda
+
+ttt:
+  schedule: every_k_steps     # episode_start | every_k_steps | never
+  every_k: 5
+  inner_steps: 1
+
+  adapt:
+    scope: norm               # norm | lora | action_head | backbone_last_n | full
+    backbone_last_n: 0
+
+  lr: 1.0e-5
+  optimizer: sgd              # adamw 는 상태가 커서 에피소드마다 되돌리는 비용이 크다
+  momentum: 0.0
+  grad_clip: 1.0
+
+  # ★ never 로 두면 에피소드 간 적응이 누적되어 평가가 오염된다.
+  #   의도한 실험(=평생학습 설정)이 아니면 per_episode 를 유지할 것.
+  reset: per_episode
+
+  buffer_capacity: 16
+  loss_blowup_factor: 10.0
+
+objective:
+  name: action_consistency    # action_consistency | latent_forecast

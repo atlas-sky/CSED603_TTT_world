@@ -1,0 +1,9 @@
+[submodule "third_party/starVLA"]
+	path = third_party/starVLA
+	url = https://github.com/starVLA/starVLA.git
+[submodule "third_party/LDA-1B"]
+	path = third_party/LDA-1B
+	url = https://github.com/jiangranlv/LDA-1B.git
+[submodule "third_party/cosmos-policy"]
+	path = third_party/cosmos-policy
+	url = git@github.com:kimhyeonejun/cosmos-policy.git

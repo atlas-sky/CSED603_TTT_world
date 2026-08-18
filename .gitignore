@@ -1,0 +1,35 @@
+# --- python ---
+__pycache__/
+*.py[cod]
+*.egg-info/
+.eggs/
+build/
+dist/
+.venv/
+venv/
+
+# --- 실험 산출물 (repo 에 넣지 않는다) ---
+results/
+checkpoints/
+runs/
+wandb/
+outputs/
+*.ckpt
+*.safetensors
+*.pt
+
+# --- 데이터: 심볼릭 링크만 커밋, 실물은 제외 ---
+datasets/*
+!datasets/.gitkeep
+!datasets/README.md
+
+# --- 로컬 전용 스크립트 (starVLA 의 bar/ 관례를 그대로 채용) ---
+**/bar/
+*.local.sh
+*.local.yaml
+
+# --- 에디터 / OS ---
+.vscode/
+.idea/
+.DS_Store
+*.swp
