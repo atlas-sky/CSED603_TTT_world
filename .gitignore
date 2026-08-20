@@ -38,3 +38,8 @@ pretrained
 
 # SLURM 로그
 experiments/**/slurm-*.out
+
+# 벤치마크 레포(에셋 수 GB 포함)는 /home 에 두고 심볼릭 링크
+benchmarks
+results
+logs/
