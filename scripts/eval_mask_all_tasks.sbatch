@@ -44,6 +44,10 @@ mkdir -p "$OUT"
 echo "조건=$COND  태스크=$CLASS  에피소드=$N_EPISODES  포트=$PORT"
 echo "출력: $OUT"
 
+# 차폐 방식: 기본 완전 차폐(black). 블러는 저주파가 남아 정보가 새므로 쓰지 않는다.
+export TTT_MASK_FILL=${TTT_MASK_FILL:-black}
+echo "차폐: $TTT_MASK_FILL"
+
 echo "[1] 정책 서버 (마스킹은 env 쪽에서 한다)"
 cd "$LDA"
 PYTHONPATH="$REPO:$LDA:${PYTHONPATH:-}" \

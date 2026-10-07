@@ -85,3 +85,60 @@ def build_mask(mode: str, shape: tuple[int, int], var_map: np.ndarray | None = N
             raise ValueError(f"mode={mode!r} 에는 variance map 이 필요하다")
         return variance_masks(var_map, frac)[mode]
     raise ValueError(f"unknown mask mode: {mode!r}")
+
+
+def letterbox_valid(img: np.ndarray) -> np.ndarray:
+    """레터박스 패딩을 뺀 유효 영역. 완전히 검은 '행/열' 만 제외한다.
+
+    픽셀 단위로 검은색을 빼면 검은 물체(GR1 손 등)까지 빠지므로 행/열 기준으로 본다.
+    """
+    h, w = img.shape[:2]
+    rows = (img.reshape(h, -1) != 0).any(axis=1)
+    cols = (img.transpose(1, 0, 2).reshape(w, -1) != 0).any(axis=1)
+    return np.outer(rows, cols)
+
+
+def frame_motion_masks(prev: np.ndarray, curr: np.ndarray,
+                       valid: np.ndarray | None = None,
+                       blur: float = 3.0, seed: int = 0) -> dict | None:
+    """**매 프레임** 그 시점의 움직임으로 정적/동적 영역을 가른다.
+
+    왜 프레임마다 새로 만드는가
+    --------------------------
+    한 태스크의 롤아웃으로 만든 고정 마스크를 전 태스크에 쓰면, '정적'이라고 이름
+    붙인 영역이 다른 태스크에서는 조작이 일어나는 곳이 된다(실측: PnPCanToDrawer
+    에서 static 4% / dynamic 71% 로 결론이 뒤집혔다). 정적/동적은 화면 위치가 아니라
+    그 순간의 상태이므로 매 관측마다 다시 계산해야 한다.
+
+    prev/curr 은 정책이 받는 [과거, 현재] 프레임 쌍이다. 두 장의 밝기 차가 곧 움직임
+    이고, 유효 픽셀을 그 값으로 정렬해 아래 절반을 static, 위 절반을 dynamic 으로
+    삼는다. 순위로 자르므로 **면적이 정확히 같다**(동점은 결정적 난수로 가른다).
+
+    에피소드 첫 호출은 히스토리가 현재로 패딩되어 차이가 0 이다 -> None 을 돌려
+    그 호출만 마스킹하지 않는다.
+    """
+    import cv2
+
+    g0 = np.asarray(prev, dtype=np.float32).mean(axis=-1)
+    g1 = np.asarray(curr, dtype=np.float32).mean(axis=-1)
+    d = np.abs(g1 - g0)
+    if blur > 0:
+        d = cv2.GaussianBlur(d, (0, 0), sigmaX=blur, sigmaY=blur)
+
+    if valid is None:
+        valid = letterbox_valid(np.asarray(curr))
+    idx = np.flatnonzero(valid.ravel())
+    dv = d.ravel()[idx]
+    if idx.size < 2 or dv.max() <= 0:
+        return None                       # 에피소드 시작: 움직임 정보가 없다
+
+    jitter = np.random.default_rng(seed).random(idx.size) * 1e-6
+    order = np.argsort(dv + jitter)
+    half = idx.size // 2
+    static = np.zeros(d.size, dtype=bool)
+    dynamic = np.zeros(d.size, dtype=bool)
+    static[idx[order[:half]]] = True
+    dynamic[idx[order[-half:]]] = True
+    return {"static": static.reshape(d.shape),
+            "dynamic": dynamic.reshape(d.shape),
+            "valid": valid, "motion": d}

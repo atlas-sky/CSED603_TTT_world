@@ -61,14 +61,29 @@ SHUFFLE_SUFFIX = "_shuffled"
 POLICY_CROP = (310, 770, 110, 1130)
 
 
-def _blur(img: np.ndarray, region: np.ndarray, sigma: float) -> np.ndarray:
-    import cv2
+def _fill_region(img: np.ndarray, region: np.ndarray, mode: str, sigma: float) -> np.ndarray:
+    """마스크 영역을 가린다.
 
+    mode:
+      black — 완전 차폐(검은색). 블러는 저주파(색·위치)가 남아 정보가 새므로
+              (object 를 블러해도 파란 얼룩으로 위치가 보인다 -> 성능 차이가 안 남),
+              완전 차폐가 기본이다.
+      mean  — 이미지 평균색으로 차폐 (black 보다 덜 튀는 대안)
+      blur  — 가우시안 블러 (구버전 실험과의 비교용으로만 유지)
+    """
     if not region.any():
         return img
-    blurred = cv2.GaussianBlur(img, (0, 0), sigmaX=sigma, sigmaY=sigma)
     out = img.copy()
-    out[region] = blurred[region]
+    if mode == "black":
+        out[region] = 0
+    elif mode == "mean":
+        out[region] = img.reshape(-1, img.shape[-1]).mean(axis=0).astype(img.dtype)
+    elif mode == "blur":
+        import cv2
+        blurred = cv2.GaussianBlur(img, (0, 0), sigmaX=sigma, sigmaY=sigma)
+        out[region] = blurred[region]
+    else:
+        raise ValueError(f"unknown fill mode: {mode!r}")
     return out
 
 
@@ -80,7 +95,7 @@ class MaskedGrootRoboCasaEnv(GrootRoboCasaEnv):
     """
 
     def __init__(self, *args, mask_target: str = "none", blur_sigma: float = 12.0,
-                 dilate_px: int = 3, **kwargs):
+                 dilate_px: int = 7, mask_fill: str | None = None, **kwargs):
         super().__init__(*args, **kwargs)
         self.shuffle = mask_target.endswith(SHUFFLE_SUFFIX)
         base_target = mask_target[:-len(SHUFFLE_SUFFIX)] if self.shuffle else mask_target
@@ -89,6 +104,9 @@ class MaskedGrootRoboCasaEnv(GrootRoboCasaEnv):
                              f"{sorted(MASK_TARGETS)} (+{SHUFFLE_SUFFIX})")
         self.mask_target = base_target
         self.full_target = mask_target
+        # 채움 방식: 인자 > TTT_MASK_FILL 환경변수 > black
+        import os
+        self.mask_fill = mask_fill or os.environ.get("TTT_MASK_FILL", "black")
         self._rng = np.random.default_rng(0)
         self.blur_sigma = blur_sigma
         self.dilate_px = dilate_px
@@ -155,7 +173,7 @@ class MaskedGrootRoboCasaEnv(GrootRoboCasaEnv):
 
         if self._geom_ids is None:
             self._geom_ids = self._resolve_geom_ids()
-            print(f"[masked_gr1] target={self.full_target} "
+            print(f"[masked_gr1] target={self.full_target} fill={self.mask_fill} "
                   f"geoms={len(self._geom_ids)} shuffle={self.shuffle}", flush=True)
 
         ids = self._segmentation(cam, w, h)
@@ -170,7 +188,7 @@ class MaskedGrootRoboCasaEnv(GrootRoboCasaEnv):
             region = cv2.dilate(region.astype(np.uint8), k).astype(bool)
 
         self._area_log.append(float(region.mean()))
-        raw_obs[key] = _blur(img, region, self.blur_sigma)
+        raw_obs[key] = _fill_region(img, region, self.mask_fill, self.blur_sigma)
         return raw_obs
 
     # -------------------------------------------------------------- override

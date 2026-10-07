@@ -33,14 +33,21 @@ class MaskedPolicy:
 
     def __init__(self, model, mask_mode: str, var_map_path: str | None,
                  frac: float, sigma: float, record_dir: str | None):
-        from ttt.analysis.masking import build_mask, gaussian_blur_region
+        from ttt.analysis.masking import (build_mask, frame_motion_masks,
+                                          gaussian_blur_region)
 
         self.model = model
         self.mask_mode = mask_mode
         self.frac = frac
         self.sigma = sigma
         self._build_mask = build_mask
+        self._frame_masks = frame_motion_masks
         self._blur = gaussian_blur_region
+        # frame:static / frame:dynamic 은 관측이 올 때마다 마스크를 새로 만든다
+        self.per_frame = mask_mode.startswith("frame:")
+        self.frame_kind = mask_mode.split(":", 1)[1] if self.per_frame else None
+        self._area_log: list[float] = []
+        self._n_skipped = 0
         self.var_map = np.load(var_map_path) if var_map_path else None
         self._mask_cache: dict[tuple[int, int], np.ndarray | None] = {}
 
@@ -66,16 +73,37 @@ class MaskedPolicy:
     def predict_action(self, examples, **kwargs):
         self._n_calls += 1
         for ex in examples:
-            frames = ex["image"]
-            out = []
-            for f in frames:
-                f = np.asarray(f)
-                if self.record_dir and self._n_frames < 4000:
-                    np.save(self.record_dir / f"f{self._n_frames:06d}.npy", f)
-                    self._n_frames += 1
-                m = self._mask_for(f.shape[:2])
-                out.append(f if m is None else self._blur(f, m, self.sigma))
-            ex["image"] = out
+            frames = [np.asarray(f) for f in ex["image"]]
+            if self.record_dir:
+                for f in frames:
+                    if self._n_frames < 4000:
+                        np.save(self.record_dir / f"f{self._n_frames:06d}.npy", f)
+                        self._n_frames += 1
+
+            if self.per_frame:
+                # 이 관측 시점의 움직임으로 마스크를 새로 만든다.
+                # frames = [과거, 현재]. 두 프레임에 같은 마스크를 적용해야
+                # 히스토리와 현재가 어긋나지 않는다.
+                mm = self._frame_masks(frames[0], frames[-1])
+                if mm is None:                    # 에피소드 첫 호출: 움직임 정보 없음
+                    self._n_skipped += 1
+                    m = None
+                else:
+                    m = mm[self.frame_kind]
+                    self._area_log.append(float(m.mean()))
+                ex["image"] = frames if m is None else [
+                    self._blur(f, m, self.sigma) for f in frames]
+            else:
+                out = []
+                for f in frames:
+                    gm = self._mask_for(f.shape[:2])
+                    out.append(f if gm is None else self._blur(f, gm, self.sigma))
+                ex["image"] = out
+
+        if self.per_frame and self._n_calls % 200 == 0 and self._area_log:
+            a = np.asarray(self._area_log)
+            logger.info("mask %s: 호출 %d, 가린 면적 평균 %.1f%% (마스크 없이 지나간 호출 %d)",
+                        self.mask_mode, self._n_calls, 100.0 * a.mean(), self._n_skipped)
         return self.model.predict_action(examples=examples, **kwargs)
 
     def __getattr__(self, name):        # 나머지 속성은 원본 모델로 위임

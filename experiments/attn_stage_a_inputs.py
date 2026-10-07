@@ -21,7 +21,9 @@ import ttt.envs.masked_gr1 as M  # noqa: F401
 
 TASK = "PnPMilkToMicrowaveClose_GR1ArmsAndWaistFourierHands_Env"
 CONDS = ["none", "robot", "hand", "arm", "object"]
-OUT = "/home/khj20343/TTT_world/results/attn_probe"
+FILL = os.environ.get("TTT_MASK_FILL", "black")
+DILATE = int(os.environ.get("TTT_MASK_DILATE", "7"))
+OUT = os.environ.get("ATTN_OUT", "/home/khj20343/TTT_world/results/attn_probe")
 IMG_KEY = "video.ego_view_bg_crop_pad_res256_freq20"
 STATE_KEYS = ["state.left_arm", "state.right_arm", "state.left_hand",
               "state.right_hand", "state.waist"]   # 인터페이스 concat 순서
@@ -60,6 +62,8 @@ print(f"state29 {state29.shape} -> state58 {state58.shape}")
 for cond in CONDS:
     core.shuffle = False
     core.mask_target = cond
+    core.mask_fill = FILL
+    core.dilate_px = DILATE
     core._geom_ids = None
     o = core.get_groot_observation(copy.deepcopy(raw_now))
     img256 = np.asarray(o[IMG_KEY])
