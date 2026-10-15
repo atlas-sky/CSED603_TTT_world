@@ -43,3 +43,6 @@ experiments/**/slurm-*.out
 benchmarks
 results
 logs/
+
+# robolab 도커용 conda (scripts/setup_robolab_docker.sh)
+envs/

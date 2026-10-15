@@ -1,0 +1,15 @@
+# docker/Dockerfile 의 빌드 컨텍스트. 무거운 산출물은 볼륨으로 붙인다.
+envs/
+pretrained/
+pretrained
+datasets/*
+!datasets/README.md
+results/
+results
+logs/
+**/__pycache__
+**/*.pyc
+*.egg-info
+# benchmarks/ 는 benchseed 컨텍스트로 따로 넘긴다 (scripts/build_docker.sh)
+benchmarks/
+benchmarks
