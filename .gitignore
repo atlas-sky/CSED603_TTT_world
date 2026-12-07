@@ -46,3 +46,6 @@ logs/
 
 # robolab 도커용 conda (scripts/setup_robolab_docker.sh)
 envs/
+
+# conda 패키지 다운로드 캐시
+pkgs/
