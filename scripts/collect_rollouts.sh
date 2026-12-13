@@ -23,6 +23,7 @@ GPUS=(${GPUS:-0 1 2 3 4 5 6 7})
 SLOTS_PER_GPU=${SLOTS_PER_GPU:-2}   # 서버 bf16 ~19GB, 48GB 카드에 둘
 BASE_PORT=${BASE_PORT:-5800}
 SERVER=${SERVER:-lda}   # lda: R1 과 같은 server_policy.py --use_bf16 / ttt: experiments/ttt_policy_server.py
+                        # guided: experiments/guided_ttt_policy_server.py (§5.2), 옵션은 GUIDED_ARGS="--select guided ..."
 CONFIG=${CONFIG:-}      # SERVER=ttt 일 때 replay_ttt 설정 문자열, 비면 frozen
 SHIFT=${SHIFT:-none}    # 정책이 받는 화면에 거는 이동 (ttt.envs.view_shift)
 GR1_PLUS=${GR1_PLUS:-}  # GR1-Plus selector. 비면 gr1_unified (섭동 없음)
@@ -44,7 +45,11 @@ print(make_local_checkpoint_view(W+'/ckpt/LDA-robocasa/checkpoints/LDA-robocasa.
       {'framework.qwenvl.base_vlm': W+'/vlm/Qwen3-VL-4B-Instruct', 'framework.action_model.vision_encoder_path': W}))
 " | tail -1)
   # exec: 서브셸이 python 으로 바뀌어야 $! 가 서버 자신이고, 끝에서 kill 이 서버를 죽인다
-  if [ "$SERVER" = ttt ]; then
+  if [ "$SERVER" = guided ]; then   # §5.2 instruction-guided layer selection (GUIDED_ARGS 그대로 넘긴다)
+    (cd "$REPO" && CUDA_VISIBLE_DEVICES=$gpu exec "$ENVS/ttt-world/bin/python" experiments/guided_ttt_policy_server.py \
+      --port "$port" ${GUIDED_ARGS:-} --log "$OUT/server_slot$s.jsonl") \
+      > "$REPO/logs/collect_${TAG}_server$s.log" 2>&1 &
+  elif [ "$SERVER" = ttt ]; then
     (cd "$REPO" && CUDA_VISIBLE_DEVICES=$gpu exec "$ENVS/ttt-world/bin/python" experiments/ttt_policy_server.py \
       --port "$port" ${CONFIG:+--config "$CONFIG"} --log "$OUT/server_slot$s.jsonl") \
       > "$REPO/logs/collect_${TAG}_server$s.log" 2>&1 &
@@ -75,7 +80,7 @@ sys.exit(0 if s.connect_ex(('127.0.0.1',$port))==0 else 1)" 2>/dev/null && break
   echo "[slot $s] $(date +%T) done"
 }
 
-echo "== $OUT  (${#TASKS[@]} tasks x $EPISODES, $NSLOT slots, server=$SERVER ${CONFIG:-frozen}, shift=$SHIFT, gr1_plus=${GR1_PLUS:-none})"
+echo "== $OUT  (${#TASKS[@]} tasks x $EPISODES, $NSLOT slots, server=$SERVER ${CONFIG:-frozen} ${GUIDED_ARGS:-}, shift=$SHIFT, gr1_plus=${GR1_PLUS:-none})"
 for ((s = 0; s < NSLOT; s++)); do
   run_slot $s &
   sleep 30   # 체크포인트(14GB) 로딩이 한꺼번에 몰리지 않게
