@@ -54,14 +54,19 @@ setup_robocasa_gr1 () {
   git -C "$BENCH/robosuite" checkout -q v1.5.1
 
   mkenv robocasa-gr1 3.10
+  # torch 를 먼저 깐다. robocasa 가 먼저면 최신 torch(cu13)가 깔리고, 2.6 으로 내려도 cu13 nvidia 휠이 남아 충돌한다.
+  pip install torch==2.6.0 torchvision==0.21.0
   pip install -e "$BENCH/robosuite"
   pip install -e "$BENCH/robocasa-gr1-tabletop-tasks"
-  pip install torch==2.6.0 torchvision==0.21.0
   pip install tyro gymnasium omegaconf websockets msgpack opencv-python matplotlib imageio imageio-ffmpeg
-  pip install pydantic av rich einops diffusers timm qwen_vl_utils x_transformers hyper_connections
+  # x-transformers 는 LDA requirements 와 같은 핀. 풀어두면 최신판이 accelerated-scan(torch>=2.9)을 끌고 와 torch 를 올린다.
+  pip install pydantic av rich diffusers timm qwen_vl_utils \
+    "einops==0.8.1" "x-transformers==2.14.2" "hyper-connections==0.3.12" "torch==2.6.0" "torchvision==0.21.0"
   # diffusers/hf-hub/timm 을 풀어두면 최신 diffusers 가 hf-hub 0.36 과 어긋나 lda import 가 죽는다. LDA requirements 와 같은 핀.
   pip install "transformers==4.57.0" "accelerate==1.5.2" "diffusers==0.35.1" "huggingface-hub==0.36.0" "timm==1.0.22"
   pip install "mujoco==3.2.6"
+  # 호스트에 glvnd 로더(libEGL.so.1)가 없고 드라이버의 libEGL_nvidia.so.0 만 있는 머신용 (MUJOCO_GL=egl)
+  conda install -y -q -c conda-forge libegl libgl
   # 에셋(8.8GB)이 이미 있으면 다시 받지 않는다 (도커 빌드는 빌드 컨텍스트에서 복사해 온다)
   [ -n "$(ls -A "$BENCH/robocasa-gr1-tabletop-tasks/robocasa/models/assets/objects" 2>/dev/null)" ] || \
     python "$BENCH/robocasa-gr1-tabletop-tasks/robocasa/scripts/download_tabletop_assets.py" -y

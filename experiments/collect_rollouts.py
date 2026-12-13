@@ -20,6 +20,11 @@ R1 평가(simulation_env.py)와 같은 env 생성 함수 · wrapper · PolicyWar
   python experiments/collect_rollouts.py --task PnPCanToDrawerClose --episodes 0:4 --port 5800 --out results/rollouts/r16
 
 --shift camera 이면 정책이 받는 화면(과 기록)에 오프라인 실험과 같은 카메라 이동을 건다 (ttt.envs.view_shift).
+
+--gr1-plus <selector> 이면 gr1_unified 대신 GR1-Plus 섭동 env(ttt.envs.gr1_plus, 예: camera, noise_L3, clean)를 쓴다.
+이때 에피소드 번호 i 는 seed 가 아니라 그 selector 의 i 번째 변형이고, 장면 seed · 섭동 값은 변형 목록
+(datasets/seungjoo/robocasa_gr1_plus*/variants.jsonl)이 정한다. episode_key 는 변형 id 라서 frozen 과 TTT 가
+같은 변형 · 같은 첫 행동에서 출발한다. 성공 여부는 GR1_PLUS_EPISODE_LOG 에도 남는다 (eval_gr1_plus 와 같은 형식).
 쿼리마다 episode_start / episode_key 를 함께 보낸다. LDA 서버는 무시하고, experiments/ttt_policy_server.py 는
 이것으로 에피소드마다 가중치를 되돌리고 난수를 맞춘다.
 """
@@ -63,6 +68,7 @@ class EpisodeClient:
 def run_episode(env, policy, seed: int, max_queries: int, shift: str, key: str) -> dict:
     # reset(seed) 는 np.random 만 맞추고, 장면 배치는 robosuite 가 env 를 만들 때 seed 없이 만든 self.rng 를 쓴다.
     # 그대로면 프로세스마다 같은 seed 에서 다른 장면이 나온다 — frozen 과 TTT 를 같은 장면으로 짝짓기 위해 맞춘다.
+    # (GR1-Plus env 는 reset 안에서 변형의 scene_seed 로 다시 맞추므로 여기 값은 덮어써진다)
     env.unwrapped.env.rng = np.random.default_rng(seed)
     obs, _ = env.reset(seed=seed)
     policy.client.begin(key)
@@ -86,6 +92,9 @@ def run_episode(env, policy, seed: int, max_queries: int, shift: str, key: str) 
     rec["curr"].append(apply_shift(obs[VIEW], shift)[1])
     out = {k: np.asarray(v) for k, v in rec.items()}
     out["lang"], out["seed"] = np.asarray(lang), np.asarray(seed)
+    v = getattr(env.unwrapped, "variant", None)   # GR1-Plus env (wrapper 가 reset 의 info 를 바꿔 넘겨서 env 에서 직접 읽는다)
+    if v is not None:
+        out["variant"] = np.asarray(v["id"])
     return out
 
 
@@ -98,9 +107,13 @@ def main():
     ap.add_argument("--out", type=Path, required=True)
     ap.add_argument("--max-episode-steps", type=int, default=720)   # R1 평가와 같다
     ap.add_argument("--shift", choices=SHIFTS, default="none")
+    ap.add_argument("--gr1-plus", default=None, metavar="SELECTOR",
+                    help="GR1-Plus 섭동 env 를 쓴다 (예: camera, noise_L3, clean). 에피소드 번호 = 변형 번호")
     args = ap.parse_args()
 
     env_name = f"gr1_unified/{args.task}_GR1ArmsAndWaistFourierHands_Env"
+    if args.gr1_plus:
+        env_name = f"ttt.envs.gr1_plus:gr1_plus/{args.task}_GR1ArmsAndWaistFourierHands_Env__{args.gr1_plus}"
     cfg = SimulationConfig(env_name=env_name, n_episodes=1, n_envs=1, video=VideoConfig(video_dir=None),
                            multistep=MultiStepConfig(n_action_steps=H, max_episode_steps=args.max_episode_steps))
     env = _create_single_env(cfg, 0)
@@ -115,14 +128,19 @@ def main():
         if path.exists():
             continue
         t0 = time.time()
+        key = f"{args.task}:{i}"
+        if args.gr1_plus:
+            gp = env.unwrapped
+            gp._ep = i                                   # 이미 끝난 에피소드를 건너뛰어도 i 번째 변형을 돈다
+            key = gp.variants[i % len(gp.variants)]["id"]
         rec = run_episode(env, policy, seed=i, max_queries=-(-args.max_episode_steps // H),
-                          shift=args.shift, key=f"{args.task}:{i}")
+                          shift=args.shift, key=key)
         tmp = path.with_suffix(".tmp.npz")
         np.savez_compressed(tmp, **rec)
         tmp.rename(path)   # 중간에 죽어도 반쯤 쓴 파일이 완료로 보이지 않게
-        print(f"{args.task} ep{i}: {len(rec['action'])} chunks, success={bool(rec['success'].any())}, "
+        print(f"{args.task} ep{i} {key}: {len(rec['action'])} chunks, success={bool(rec['success'].any())}, "
               f"{time.time() - t0:.0f}s", flush=True)
-    env.close()
+    env.close()   # GR1-Plus env 는 close 에서 마지막 에피소드 결과를 GR1_PLUS_EPISODE_LOG 에 쓴다
 
 
 if __name__ == "__main__":

@@ -45,7 +45,10 @@ results
 logs/
 
 # robolab 도커용 conda (scripts/setup_robolab_docker.sh)
-envs/
+/envs/
 
 # conda 패키지 다운로드 캐시
 pkgs/
+
+# 다른 서버에서 가져온 원본 백업 (팀원 코드 스냅샷, git bundle 포함). 참고용, 커밋하지 않는다
+/imports/

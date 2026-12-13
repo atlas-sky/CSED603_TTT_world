@@ -8,6 +8,10 @@
 # closed-loop TTT: SERVER=ttt 이면 experiments/ttt_policy_server.py 를 띄운다 (CONFIG 가 비면 frozen, lda_dit 경로).
 #   OUT=results/rollouts/cam_ttt SERVER=ttt CONFIG=id:vit:all:3e-4 SHIFT=camera GPUS="4 5 6 7" SLOTS_PER_GPU=1 \
 #     BASE_PORT=5900 bash scripts/collect_rollouts.sh
+#
+# GR1-Plus 섭동 env: GR1_PLUS=<selector> (camera, noise_L3, clean ...). EPISODES 는 그 selector 의 변형 번호 구간.
+#   결과 줄(성공 여부)은 $OUT/episodes/<task>.jsonl 에도 남는다 (eval_gr1_plus 와 같은 형식).
+#   OUT=results/gr1p/cam_ttt SERVER=ttt CONFIG=id:vit:all:3e-4 GR1_PLUS=camera EPISODES=0:10 bash scripts/collect_rollouts.sh
 set -uo pipefail
 REPO=${REPO:-/workspace/robolab/TTT_world}
 LDA=$REPO/third_party/LDA-1B
@@ -21,6 +25,7 @@ BASE_PORT=${BASE_PORT:-5800}
 SERVER=${SERVER:-lda}   # lda: R1 과 같은 server_policy.py --use_bf16 / ttt: experiments/ttt_policy_server.py
 CONFIG=${CONFIG:-}      # SERVER=ttt 일 때 replay_ttt 설정 문자열, 비면 frozen
 SHIFT=${SHIFT:-none}    # 정책이 받는 화면에 거는 이동 (ttt.envs.view_shift)
+GR1_PLUS=${GR1_PLUS:-}  # GR1-Plus selector. 비면 gr1_unified (섭동 없음)
 TAG=$(basename "$OUT")  # 로그 이름. 두 실행을 동시에 돌려도 겹치지 않게
 mkdir -p "$OUT" "$REPO/logs"
 
@@ -59,16 +64,18 @@ sys.exit(0 if s.connect_ex(('127.0.0.1',$port))==0 else 1)" 2>/dev/null && break
   done
   for ((t = s; t < ${#TASKS[@]}; t += NSLOT)); do
     echo "[slot $s gpu $gpu] $(date +%T) ${TASKS[$t]}"
-    (cd "$LDA" && CUDA_VISIBLE_DEVICES=$gpu MUJOCO_GL=egl PYTHONPATH="$LDA:$REPO" "$ENVS/robocasa-gr1/bin/python" \
+    mkdir -p "$OUT/episodes"
+    (cd "$LDA" && CUDA_VISIBLE_DEVICES=$gpu MUJOCO_GL=egl PYTHONPATH="$LDA:$REPO" \
+      GR1_PLUS_EPISODE_LOG="$OUT/episodes/${TASKS[$t]}.jsonl" "$ENVS/robocasa-gr1/bin/python" \
       "$REPO/experiments/collect_rollouts.py" --task "${TASKS[$t]}" --episodes "$EPISODES" --port "$port" \
-      --ckpt "$ckpt" --out "$OUT" --shift "$SHIFT") 2>&1 \
+      --ckpt "$ckpt" --out "$OUT" --shift "$SHIFT" ${GR1_PLUS:+--gr1-plus "$GR1_PLUS"}) 2>&1 \
       | grep --line-buffered -viE "robosuite (WARNING|INFO)|mimicgen|libEGL|UserWarning|logger.warn|passive_env_checker" >> "$log"
   done
   kill $server 2>/dev/null
   echo "[slot $s] $(date +%T) done"
 }
 
-echo "== $OUT  (${#TASKS[@]} tasks x $EPISODES, $NSLOT slots, server=$SERVER ${CONFIG:-frozen}, shift=$SHIFT)"
+echo "== $OUT  (${#TASKS[@]} tasks x $EPISODES, $NSLOT slots, server=$SERVER ${CONFIG:-frozen}, shift=$SHIFT, gr1_plus=${GR1_PLUS:-none})"
 for ((s = 0; s < NSLOT; s++)); do
   run_slot $s &
   sleep 30   # 체크포인트(14GB) 로딩이 한꺼번에 몰리지 않게
