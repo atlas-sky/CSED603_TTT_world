@@ -17,7 +17,9 @@ from __future__ import annotations
 import cv2
 import numpy as np
 
-SHIFTS = ("none", "light", "camera")
+SHIFTS = ("none", "light", "camera", "cam05", "cam10")
+# 약한 카메라 이동 (2026-12-14): 확대 1.05 / 1.10 배, 이동 px 는 (배율 - 1) / 0.15 에 비례해 줄인다.
+CAMERA_LEVELS = {"camera": 1.15, "cam05": 1.05, "cam10": 1.10}
 
 CAMERA_SCALE = 1.15
 CAMERA_SHIFT_PX = (12.0, 8.0)   # (x, y), 256 px 이미지 기준. 다른 해상도면 비례해서 키운다
@@ -25,10 +27,10 @@ LIGHT_GAMMA = 0.8
 LIGHT_GAIN = (1.25, 1.05, 0.8)
 
 
-def _camera(img: np.ndarray) -> np.ndarray:
+def _camera(img: np.ndarray, scale: float = CAMERA_SCALE) -> np.ndarray:
     h, w = img.shape[:2]
-    s = w / 256.0
-    m = cv2.getRotationMatrix2D((w / 2.0, h / 2.0), 0.0, CAMERA_SCALE)
+    s = w / 256.0 * (scale - 1.0) / (CAMERA_SCALE - 1.0)
+    m = cv2.getRotationMatrix2D((w / 2.0, h / 2.0), 0.0, scale)
     m[0, 2] += CAMERA_SHIFT_PX[0] * s
     m[1, 2] += CAMERA_SHIFT_PX[1] * s
     return cv2.warpAffine(img, m, (w, h), flags=cv2.INTER_LINEAR, borderMode=cv2.BORDER_REPLICATE)
@@ -46,7 +48,11 @@ def apply_shift(frames: np.ndarray, shift: str) -> np.ndarray:
         return frames
     if shift not in SHIFTS:
         raise ValueError(f"unknown shift {shift!r}, expected one of {SHIFTS}")
-    fn = _camera if shift == "camera" else _light
+    if shift in CAMERA_LEVELS:
+        sc = CAMERA_LEVELS[shift]
+        fn = lambda f: _camera(f, sc)  # noqa: E731
+    else:
+        fn = _light
     arr = np.asarray(frames)
     flat = arr.reshape((-1,) + arr.shape[-3:])
     out = np.stack([fn(np.ascontiguousarray(f)) for f in flat])

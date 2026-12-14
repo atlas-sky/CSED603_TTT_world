@@ -71,6 +71,25 @@ def _rot(axis: np.ndarray, deg: float) -> np.ndarray:
     return np.eye(3) + np.sin(t) * K + (1 - np.cos(t)) * K @ K
 
 
+_LENS_CACHE: dict = {}
+
+
+def _lens(img: np.ndarray, k: float) -> np.ndarray:
+    """방사 왜곡: 출력 화소(정규화 반지름 r, 반대각선=1)가 원본의 r*(1+k r^2)/(1+k) 에서 온다."""
+    import cv2
+    h, w = img.shape[:2]
+    key = (h, w, k)
+    if key not in _LENS_CACHE:
+        cy, cx = (h - 1) / 2.0, (w - 1) / 2.0
+        R = np.hypot(cx, cy)
+        yy, xx = np.mgrid[0:h, 0:w].astype(np.float32)
+        dx, dy = (xx - cx) / R, (yy - cy) / R
+        s = (1 + k * (dx * dx + dy * dy)) / (1 + k)
+        _LENS_CACHE[key] = ((cx + dx * s * R).astype(np.float32), (cy + dy * s * R).astype(np.float32))
+    mx, my = _LENS_CACHE[key]
+    return cv2.remap(np.ascontiguousarray(img), mx, my, cv2.INTER_LINEAR, borderMode=cv2.BORDER_REFLECT)
+
+
 class GR1PlusEnv(GrootRoboCasaEnv):
     def __init__(self, *args, variants: list[dict], **kwargs):
         super().__init__(*args, **kwargs)
@@ -362,6 +381,13 @@ class GR1PlusEnv(GrootRoboCasaEnv):
             right = Rc[:, 0].copy()
             right[2] = 0.0
             Rc = _rot(right, p["pitch_deg"]) @ _rot([0, 0, 1], p["yaw_deg"]) @ Rc
+        elif p["subtype"] == "roll":
+            # 2026-12-14 추가: 광축 둘레 회전 (카메라가 비뚤게 달린 경우). 위치는 그대로.
+            Rc = _rot(-Rc[:, 2], p["roll_deg"]) @ Rc
+        elif p["subtype"] == "translate":
+            # 2026-12-14 추가: 방향은 그대로 두고 카메라 좌표계 기준으로 위치만 옮긴다 (시차 발생).
+            # dx = 화면 오른쪽(+) / dy = 화면 위쪽(+), 단위 m.
+            pc = pc + Rc[:, 0] * float(p.get("dx_m", 0.0)) + Rc[:, 1] * float(p.get("dy_m", 0.0))
         else:
             raise ValueError(p["subtype"])
 
@@ -443,6 +469,17 @@ class GR1PlusEnv(GrootRoboCasaEnv):
                     obs[k] = img
             self._record.setdefault("noise", {"type": p["type"], "severity": p["severity"],
                                               "keys": [k for k in obs if k.startswith("video.")]})
+        elif axis == "lens":
+            # 2026-12-14 추가: 방사 렌즈 왜곡 (정보 보존 기하 변환). k>0 이면 가운데가 커지고(barrel 보정 반대),
+            # k<0 이면 가운데가 작아진다. 내용 영역의 모서리는 고정이라 빈 칸이 생기지 않는다.
+            k = float(self._p()["k"])
+            for key in list(obs):
+                if key.startswith("video."):
+                    img = np.array(obs[key])
+                    r0, r1 = CONTENT_ROWS.get(key, (0, img.shape[0]))
+                    img[r0:r1] = _lens(img[r0:r1], k)
+                    obs[key] = img
+            self._record.setdefault("lens", {"k": k})
         return obs
 
 

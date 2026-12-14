@@ -22,6 +22,13 @@ outputs/
 datasets/*
 !datasets/.gitkeep
 !datasets/README.md
+# GR1-Plus 변형 정의(작은 json)만 커밋: 클러스터와 변형 id 를 정확히 맞추기 위해
+!datasets/seungjoo/
+datasets/seungjoo/*
+!datasets/seungjoo/robocasa_gr1_plus*/
+datasets/seungjoo/robocasa_gr1_plus*/*
+!datasets/seungjoo/robocasa_gr1_plus*/*.json
+!datasets/seungjoo/robocasa_gr1_plus*/*.jsonl
 
 # --- 로컬 전용 스크립트 (starVLA 의 bar/ 관례를 그대로 채용) ---
 **/bar/
