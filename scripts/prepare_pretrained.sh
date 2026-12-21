@@ -17,7 +17,7 @@ for f in config.yaml dataset_statistics.json README.md; do
   [ -f "$RUN_DIR/checkpoints/$f" ] && mv -f "$RUN_DIR/checkpoints/$f" "$RUN_DIR/$f"
 done
 
-# docs/lda_smoke_results.md §7: DINOv3 원본은 gated. 체크포인트에서 아키텍처를 역산한 스텁.
+# DINOv3 원본은 gated. 체크포인트에서 아키텍처를 역산한 스텁.
 [ -f "$W/dinov3-vits16-pretrain-lvd1689m/config.json" ] || \
   PYTHONPATH="$REPO/third_party/LDA-1B:$REPO" "$PY" "$REPO/scripts/build_dinov3_stub.py" \
     --checkpoint "$RUN_DIR/checkpoints/LDA-robocasa.pt" --out "$W/dinov3-vits16-pretrain-lvd1689m"

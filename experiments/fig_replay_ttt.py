@@ -1,4 +1,4 @@
-"""Replay TTT 결과 그림 (docs/replay_ttt_results.md 용).
+"""Replay TTT 결과 그림.
 
   q1.png  정답(Q1)별 다음 청크 예측 오차 변화 — 행: 장면 / 행동, 열: clean / light / camera (test)
   q2.png  fd 정답에서 W_down 위치(Q2)별 장면 오차 변화 (test)
@@ -23,7 +23,7 @@ from summarize_replay_ttt import load, paired, summarize  # noqa: E402
 RES = REPO / "results/replay_ttt"
 CONDS = {"clean": "", "light": "_light", "camera": "_camera"}
 TARGETS = ["recon", "vg", "fd", "id"]
-# dev 에서 고른 스텝 (docs/replay_ttt_results.md §3)
+# dev 에서 고른 스텝
 LR = {
     "clean": {"recon": "0.0001", "vg": "0.0001", "fd": "0.0001", "id": "0.0003"},
     "light": {"recon": "0.0001", "vg": "0.0003", "fd": "0.0003", "id": "0.0003"},

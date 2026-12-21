@@ -63,7 +63,7 @@ ttt/
 third_party/         submodule 3개 (read-only)
 experiments/         실험 .py (probe_*, attn_*, fig_*)
 scripts/             셋업 · SLURM 제출 · 집계
-docs/                결과 문서, LaTeX 표 (docs/tables/)
+docs/                LaTeX 표 (docs/tables/)
 tests/
 ```
 
@@ -75,7 +75,7 @@ TTT 는 test time 에 label 없이 계산되는 loss 가 있어야 성립한다.
 
 | | test-time objective | 상태 | 근거 |
 |---|---|---|---|
-| **LDA-1B** | ✅ 있음 | **A100 실측 확인** | 전 샘플 `assigned_task="video_gen"` 으로 `forward()` 하면 `total_loss == obs_loss` 만 남는다 (`action_loss=0.000000`, `loss.requires_grad=True`). 구현: `LdaAdapter.ttt_loss`. 상세: [docs/lda_smoke_results.md](docs/lda_smoke_results.md) |
+| **LDA-1B** | ✅ 있음 | **A100 실측 확인** | 전 샘플 `assigned_task="video_gen"` 으로 `forward()` 하면 `total_loss == obs_loss` 만 남는다 (`action_loss=0.000000`, `loss.requires_grad=True`). 구현: `LdaAdapter.ttt_loss`. |
 | **cosmos-policy** | ✅ 있음 | 미검증 | 비디오 확산 모델을 policy 로 파인튜닝한 구조라 미래 프레임 예측 objective 를 원래 갖고 있음 |
 | **starVLA WM4A** | ❌ **없음** | 코드 확인 | 6종 전부 `forward()` 가 `{"action_loss"}` 하나만 반환. 월드모델 백본은 hidden state 추출기로만 쓰이고 생성 loss 는 upstream 이 TODO 로 비워둠 |
 

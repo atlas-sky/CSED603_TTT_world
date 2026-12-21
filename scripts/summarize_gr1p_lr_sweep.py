@@ -3,7 +3,7 @@
     python scripts/summarize_gr1p_lr_sweep.py
 
 범주별 성공률 차이 · 짝 부트스트랩 95% 구간 · 한쪽만 성공 수 · McNemar p · 에피소드 끝 ‖ΔW‖/‖W‖, 교란 7 개 합계,
-camera · noise 의 강도별 성공 수를 찍는다. 결과는 docs/gr1p_closed_loop_results.md §2.2.
+camera · noise 의 강도별 성공 수를 찍는다.
 """
 import glob, json, numpy as np, collections as C
 from scipy.stats import binomtest

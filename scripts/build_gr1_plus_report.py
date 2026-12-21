@@ -316,16 +316,19 @@ def main():
             title, unit, _ = FINE_TITLE[cat]
             hit = next((c for c in sw["cells"] if c["sr"] is not None and c["n"] >= 20    # 작은 n 은 SE 가 0 으로 나와 판정 불가
                         and csr - c["sr"] > 2 * (c["se"] ** 2 + cse ** 2) ** 0.5), None)
-            first.append(f"<tr><th>{title}</th><td>{'none in range' if hit is None else f'{hit[chr(118)+chr(97)+chr(108)+chr(117)+chr(101)]:g}{unit}'}</td>"
-                         f"<td>{'' if hit is None else f'{hit[chr(115)+chr(114)]:.0f}%'}</td></tr>")
+            val = "none in range" if hit is None else f"{hit['value']:g}{unit}"
+            sr = "" if hit is None else f"{hit['sr']:.0f}%"
+            first.append(f"<tr><th>{title}</th><td>{val}</td><td>{sr}</td></tr>")
         cam = "".join(fine_panel(c, F["sweeps"][c], csr) for c in F["sweeps"] if c.startswith("camera"))
         noi = "".join(fine_panel(c, F["sweeps"][c], csr) for c in F["sweeps"] if c.startswith("noise"))
         rows = ""
         for cat, sw in F["sweeps"].items():
             title, unit, _ = FINE_TITLE[cat]
-            rows += f"<tr><th>{title}</th>" + "".join(
-                f"<td>{c['value']:g}{unit}: {'—' if c['sr'] is None else f'{c[chr(115)+chr(114)]:.0f}'}</td>"
-                for c in sw["cells"]) + "</tr>"
+            cells = []
+            for c in sw["cells"]:
+                sr = "—" if c["sr"] is None else f"{c['sr']:.0f}"
+                cells.append(f"<td>{c['value']:g}{unit}: {sr}</td>")
+            rows += f"<tr><th>{title}</th>" + "".join(cells) + "</tr>"
         partial = "" if F["n_results"] >= F["n_variants"] else \
             f'<p class="partial">Partial results: {F["n_results"]} of {F["n_variants"]} episodes.</p>'
         n_cell = max(c["n"] for sw in F["sweeps"].values() for c in sw["cells"])

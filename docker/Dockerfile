@@ -2,7 +2,7 @@
 # TTT-World 실험 이미지: LDA-1B 정책 서버 + RoboCasa-GR1 시뮬레이터 + In-Place TTT (제안서 Wk1–2).
 #
 # env 는 scripts/setup_robolab_docker.sh 로 만든다 (robolab 컨테이너와 같은 절차·같은 핀).
-# 가중치/데이터셋/결과는 이미지에 넣지 않고 볼륨으로 붙인다 — docs/robolab_docker_setup.md 참고.
+# 가중치/데이터셋/결과는 이미지에 넣지 않고 볼륨으로 붙인다.
 #
 # 빌드 (레포 루트에서): bash scripts/build_docker.sh
 #   pipseed  = envs/pip-cache  (있으면 pip 재다운로드를 줄인다)

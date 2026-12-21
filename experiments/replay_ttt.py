@@ -61,7 +61,7 @@ VLM_LAYERS = {"all": range(36), "late": range(30, 36), "inplace": (0, 6, 12, 18,
 VIT_LAYERS = {"all": range(24), "early": range(12), "late": range(12, 24)}
 QWEN_STREAMS = {"vlm": (VLM_LAYERS, L.qwen_down_projs), "vit": (VIT_LAYERS, L.vit_down_projs)}
 TARGETS = {"recon": "video_gen", "vg": "video_gen", "fd": "forward_dynamics", "id": "inverse_dynamics",
-           # 메커니즘 확인용 대조 (docs/closed_loop_ttt_results.md §6)
+           # 메커니즘 확인용 대조
            #   idnc: id 와 같지만 다음 장면 자리에 지금 장면을 넣는다 — 행동의 결과(장면 변화) 정보를 뺀다
            #   pol : 실행한 행동에 policy loss — 다음 장면 없이 "본 화면에서 내가 한 행동을 다시 맞히기"
            "idnc": "inverse_dynamics", "pol": "policy"}

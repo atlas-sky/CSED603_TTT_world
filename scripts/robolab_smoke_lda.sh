@@ -18,7 +18,7 @@ cd "$REPO"
 
 nvidia-smi --query-gpu=name,memory.total,memory.used --format=csv,noheader -i "$CUDA_VISIBLE_DEVICES"
 
-# docs/lda_smoke_results.md §7: 원본 DINOv3 는 gated. 정식 접근 권한을 받으면 이 디렉터리를 원본으로 교체한다.
+# 원본 DINOv3 는 gated. 정식 접근 권한을 받으면 이 디렉터리를 원본으로 교체한다.
 [ -f "$DINO/config.json" ] || "$PY" scripts/build_dinov3_stub.py --checkpoint "$CKPT" --out "$DINO"
 
 "$PY" experiments/lda_smoke_test.py \

@@ -1,9 +1,9 @@
 """정책이 받는 화면 전체에 거는 합성 시각 이동 (오프라인 replay 와 closed-loop 실험의 --shift).
 
 **재구성본 (2026-12-11).** 원본은 robolab 서버에서 만들어졌지만 .gitignore 의 `envs/` 패턴이
-`ttt/envs/` 까지 숨겨서 커밋되지 않았다. 아래는 docs/replay_ttt_results.md §1.4 의 스펙만으로
+`ttt/envs/` 까지 숨겨서 커밋되지 않았다. 아래는 원본 실험 기록의 스펙만으로
 다시 쓴 것이라 원본과 픽셀 단위로 같다는 보장은 없다. 이 파일로 만든 숫자를 원본으로 만든
-숫자(docs/*_ttt_results.md)와 섞어 비교하지 말 것.
+숫자(interim 보고서)와 섞어 비교하지 말 것.
 
     camera  1.15 배 확대(중심 기준) + (dx, dy) = (12, 8) px 이동, 256 px 기준. 빈 곳은 가장자리 복제
     light   gamma 0.8, 채널 gain (R, G, B) = (1.25, 1.05, 0.8)
