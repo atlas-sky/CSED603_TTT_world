@@ -6,7 +6,7 @@ set -uo pipefail
 REPO=${REPO:-/workspace/robolab/TTT_world}   # 배포 이미지에서는 /workspace/TTT_world
 GPUS=(${GPUS:-0 1 2 3 5 6})
 N_TASKS=${N_TASKS:-6}
-N_EPISODES=${N_EPISODES:-50}       # docs/tables/reproduction.tex 와 같은 50
+N_EPISODES=${N_EPISODES:-50}       # 재현 실험과 같은 50
 RUN=${RUN:-$REPO/results/r1_$(date +%Y%m%d_%H%M%S)}
 mkdir -p "$RUN" "$REPO/logs"
 
