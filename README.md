@@ -39,6 +39,7 @@ bash scripts/download_lda_weights.sh         # 가중치 (DEST 로 저장 위치
 ```
 
 가중치는 `pretrained/`, 데이터는 `datasets/`, 결과는 `results/`에 둔다 (git에는 포함하지 않음).
+`SERVER=guided`는 Grounding DINO base([IDEA-Research/grounding-dino-base](https://huggingface.co/IDEA-Research/grounding-dino-base))를 `pretrained/grounding-dino-base`에서 읽는다: `DEST=pretrained bash scripts/download_lda_weights.sh IDEA-Research/grounding-dino-base:grounding-dino-base`
 실행 스크립트는 레포 경로를 `REPO` 환경변수로 받는다. 아래 예시는 레포 루트에서 `REPO=$PWD`로 실행한다고 가정한다.
 
 설치 확인:
