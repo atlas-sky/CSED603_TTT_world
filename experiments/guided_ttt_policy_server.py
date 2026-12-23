@@ -320,7 +320,7 @@ def parse_args(argv=None):
     ap.add_argument("--min-eval", type=int, default=2, help="영역 하나에 필요한 최소 evaluation 토큰 수")
     ap.add_argument("--update-draws", type=int, default=16)
     ap.add_argument("--score-draws", type=int, default=16)
-    ap.add_argument("--grounding", default=str(REPO / "pretrained/grounding-dino-base"))
+    ap.add_argument("--grounding", default=str(R.PRETRAINED / "grounding-dino-base"))
     ap.add_argument("--box-threshold", type=float, default=0.20)
     ap.add_argument("--text-threshold", type=float, default=0.20)
     ap.add_argument("--plan-n", type=int, default=1, help="행동 후보 수. 1 이면 후보 고르기 없음")
@@ -366,7 +366,7 @@ def self_test(model):
 def main():
     args = parse_args()
     logging.basicConfig(level=logging.INFO, force=True)
-    model = L.load_model(str(R.CKPT), str(REPO / "pretrained"), f"/tmp/lda_ckpt_view_guided_{args.port or 0}")
+    model = L.load_model(str(R.CKPT), str(R.PRETRAINED), f"/tmp/lda_ckpt_view_guided_{args.port or 0}")
     if args.self_test:
         self_test(model)
         return

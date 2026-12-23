@@ -1,0 +1,1 @@
+{"name":"r4","band":7800000,"per":10,"j0":0,"cells":{"cam_azimuth":[4,4.5],"cam_yaw":[7,7.5],"cam_pitch":[4,5],"cam_fov":[83,84],"geo_tx":[3.5,4],"geo_roll":[6,6.5],"noise_motion_blur":[5,7],"noise_gaussian_blur":[5],"noise_zoom_blur":[3,4],"light_intensity":[0.08,0.09],"light_shadow":[[75,0.2],[70,0.3]]}}

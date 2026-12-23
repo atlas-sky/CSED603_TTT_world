@@ -30,6 +30,7 @@ R1 평가(simulation_env.py)와 같은 env 생성 함수 · wrapper · PolicyWar
 """
 
 import argparse
+import os
 import time
 from pathlib import Path
 
@@ -135,6 +136,15 @@ def main():
             key = gp.variants[i % len(gp.variants)]["id"]
         rec = run_episode(env, policy, seed=i, max_queries=-(-args.max_episode_steps // H),
                           shift=args.shift, key=key)
+        # 탐색처럼 에피소드가 많을 때 용량 줄이기. ROLLOUT_SAVE_FRAMES: 1 = 전부(기본), 0 = 화면 없음,
+        # k > 1 = 정책 화면(curr)을 k 쿼리마다 하나 + 마지막 화면만 (curr_idx = 쿼리 번호), hist 는 뺀다
+        every = int(os.environ.get("ROLLOUT_SAVE_FRAMES", "1"))
+        if every != 1:
+            curr = rec["curr"]
+            rec = {k: v for k, v in rec.items() if k not in ("hist", "curr")}
+            if every > 1:
+                idx = sorted(set(range(0, len(curr), every)) | {len(curr) - 1})
+                rec["curr"], rec["curr_idx"] = curr[idx], np.asarray(idx)
         tmp = path.with_suffix(".tmp.npz")
         np.savez_compressed(tmp, **rec)
         tmp.rename(path)   # 중간에 죽어도 반쯤 쓴 파일이 완료로 보이지 않게

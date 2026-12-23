@@ -28,7 +28,8 @@ CONFIG=${CONFIG:-}      # SERVER=ttt 일 때 replay_ttt 설정 문자열, 비면
 SHIFT=${SHIFT:-none}    # 정책이 받는 화면에 거는 이동 (ttt.envs.view_shift)
 GR1_PLUS=${GR1_PLUS:-}  # GR1-Plus selector. 비면 gr1_unified (섭동 없음)
 TAG=$(basename "$OUT")  # 로그 이름. 두 실행을 동시에 돌려도 겹치지 않게
-mkdir -p "$OUT" "$REPO/logs"
+LOGDIR=${LOGDIR:-$REPO/logs}   # 클러스터 잡은 노드 로컬 디스크로 (scripts/search_unit.sbatch)
+mkdir -p "$OUT" "$LOGDIR"
 
 mapfile -t TASKS < <(sed -E 's#gr1_unified/##; s#_GR1ArmsAndWaistFourierHands_Env##' "$REPO/scripts/tasks.txt")
 if [ -n "${ONLY_TASKS:-}" ]; then TASKS=($ONLY_TASKS); fi   # 예) ONLY_TASKS="PnPCanToDrawerClose"
@@ -36,11 +37,11 @@ NSLOT=$(( ${#GPUS[@]} * SLOTS_PER_GPU ))
 
 run_slot() {
   local s=$1 gpu=${GPUS[$(( $1 % ${#GPUS[@]} ))]} port=$((BASE_PORT + $1))
-  local log=$REPO/logs/collect_${TAG}_slot$s.log
+  local log=$LOGDIR/collect_${TAG}_slot$s.log
   local ckpt
   ckpt=$(PYTHONPATH="$REPO" "$ENVS/ttt-world/bin/python" -c "
 from ttt.adapters.lda import make_local_checkpoint_view
-W='$REPO/pretrained'
+W='${TTT_PRETRAINED:-$REPO/pretrained}'
 print(make_local_checkpoint_view(W+'/ckpt/LDA-robocasa/checkpoints/LDA-robocasa.pt', '/tmp/lda_ckpt_view_$port',
       {'framework.qwenvl.base_vlm': W+'/vlm/Qwen3-VL-4B-Instruct', 'framework.action_model.vision_encoder_path': W}))
 " | tail -1)
@@ -48,15 +49,15 @@ print(make_local_checkpoint_view(W+'/ckpt/LDA-robocasa/checkpoints/LDA-robocasa.
   if [ "$SERVER" = guided ]; then   # §5.2 instruction-guided layer selection (GUIDED_ARGS 그대로 넘긴다)
     (cd "$REPO" && CUDA_VISIBLE_DEVICES=$gpu exec "$ENVS/ttt-world/bin/python" experiments/guided_ttt_policy_server.py \
       --port "$port" ${GUIDED_ARGS:-} --log "$OUT/server_slot$s.jsonl") \
-      > "$REPO/logs/collect_${TAG}_server$s.log" 2>&1 &
+      > "$LOGDIR/collect_${TAG}_server$s.log" 2>&1 &
   elif [ "$SERVER" = ttt ]; then
     (cd "$REPO" && CUDA_VISIBLE_DEVICES=$gpu exec "$ENVS/ttt-world/bin/python" experiments/ttt_policy_server.py \
       --port "$port" ${CONFIG:+--config "$CONFIG"} --log "$OUT/server_slot$s.jsonl") \
-      > "$REPO/logs/collect_${TAG}_server$s.log" 2>&1 &
+      > "$LOGDIR/collect_${TAG}_server$s.log" 2>&1 &
   else
     (cd "$LDA" && CUDA_VISIBLE_DEVICES=$gpu PYTHONPATH="$LDA" exec "$ENVS/ttt-world/bin/python" \
       deployment/model_server/server_policy.py --ckpt_path "$ckpt" --port "$port" --use_bf16 --idle_timeout -1) \
-      > "$REPO/logs/collect_${TAG}_server$s.log" 2>&1 &
+      > "$LOGDIR/collect_${TAG}_server$s.log" 2>&1 &
   fi
   local server=$!
   for i in $(seq 1 120); do   # 서버 준비 대기 (최대 20분)

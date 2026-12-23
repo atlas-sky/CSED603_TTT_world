@@ -47,7 +47,9 @@ from ttt.envs.view_shift import SHIFTS, apply_shift  # noqa: E402,F401
 
 DATA = REPO / "datasets/PhysicalAI-Robotics-GR00T-X-Embodiment-Sim"
 SUFFIX = "_GR1ArmsAndWaistFourierHands_1000"
-CKPT = REPO / "pretrained/ckpt/LDA-robocasa/checkpoints/LDA-robocasa.pt"
+# 가중치 폴더. 클러스터 잡은 노드 로컬 복사본을 TTT_PRETRAINED 로 넘긴다 (scripts/search_unit.sbatch)
+PRETRAINED = Path(__import__("os").environ.get("TTT_PRETRAINED") or REPO / "pretrained")
+CKPT = PRETRAINED / "ckpt/LDA-robocasa/checkpoints/LDA-robocasa.pt"
 
 # observation.state / action 44 차원 중 모델이 쓰는 29 차원 (meta/modality.json), 모델 입력 순서대로
 KEYS = {"left_arm": (0, 7), "right_arm": (22, 29), "left_hand": (7, 13), "right_hand": (29, 35), "waist": (41, 44)}
@@ -440,7 +442,7 @@ def main():
     print(f"[shard {args.shard}/{args.num_shards}] {len(jobs)} episodes x {len(cfgs)} configs", flush=True)
 
     t0 = time.time()
-    model = L.load_model(str(CKPT), str(REPO / "pretrained"), f"/tmp/lda_ckpt_view_replay_{args.shard}")
+    model = L.load_model(str(CKPT), str(PRETRAINED), f"/tmp/lda_ckpt_view_replay_{args.shard}")
     stats = model.norm_stats["gr1"]["action"]
     action_dim = int(model.config.framework.action_model.action_dim)
     print(f"model loaded {time.time() - t0:.0f}s", flush=True)

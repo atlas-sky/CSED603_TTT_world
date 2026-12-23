@@ -119,7 +119,7 @@ def main():
 
     from deployment.model_server.tools.websocket_policy_server import WebsocketPolicyServer
 
-    model = L.load_model(str(R.CKPT), str(REPO / "pretrained"), f"/tmp/lda_ckpt_view_ttt_server_{args.port}")
+    model = L.load_model(str(R.CKPT), str(R.PRETRAINED), f"/tmp/lda_ckpt_view_ttt_server_{args.port}")
     cfg = R.Cfg.parse(args.config) if args.config else None
     policy = TTTPolicy(model, cfg, args.update_draws, args.log)
     logger.info("TTT policy server: port %d, config %s", args.port, args.config or "frozen")
