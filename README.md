@@ -17,7 +17,7 @@ tests/          엔진 테스트
 ## 환경 설정
 
 ```bash
-git clone --recurse-submodules https://github.com/atlas-sky/TTT_world.git
+git clone --recurse-submodules https://github.com/atlas-sky/CSED603_TTT_world.git
 cd TTT_world
 ```
 
